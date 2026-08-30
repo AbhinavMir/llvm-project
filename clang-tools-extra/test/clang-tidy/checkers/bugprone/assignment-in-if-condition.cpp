@@ -118,3 +118,42 @@ void lambda_if() {
       })) {
   }
 }
+
+#define STMT_EXPR(arg) \
+  ({                   \
+    bool __r;          \
+    __r = (arg) != 1;  \
+    __r;               \
+  })
+
+void stmt_expr_if(int arg) {
+  int f = 3;
+
+  // The assignment is a statement of the statement expression. It is not the
+  // value of the 'if' condition.
+  if (STMT_EXPR(arg)) {
+  }
+
+  if (({
+        f = arg;
+        f == 5;
+      })) {
+  }
+
+  // The last expression of a statement expression is the condition value.
+  if (({
+        f = arg;
+      }))
+  // CHECK-MESSAGES: :[[@LINE-2]]:11: warning: an assignment within an 'if' condition is bug-prone [bugprone-assignment-in-if-condition]
+  {
+  }
+
+  // An 'if' inside a statement expression is still checked.
+  if (({
+        if (f = arg) {
+        }
+        // CHECK-MESSAGES: :[[@LINE-2]]:15: warning: an assignment within an 'if' condition is bug-prone [bugprone-assignment-in-if-condition]
+        f == 5;
+      })) {
+  }
+}

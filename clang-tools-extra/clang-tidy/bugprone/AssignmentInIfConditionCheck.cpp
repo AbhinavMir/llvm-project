@@ -45,6 +45,17 @@ void AssignmentInIfConditionCheck::check(
           return true;
         }
 
+        // A GNU statement expression evaluates to its last statement, so only
+        // that statement is part of the condition. The other statements are
+        // ordinary statements, and an assignment in them is not bug-prone.
+        bool TraverseStmtExpr(StmtExpr *SE, DataRecursionQueue * = nullptr) {
+          CompoundStmt *Body = SE->getSubStmt();
+          if (Body && !Body->body_empty())
+            if (auto *Value = dyn_cast<Expr>(Body->body_back()))
+              return TraverseStmt(Value);
+          return true;
+        }
+
         bool VisitBinaryOperator(BinaryOperator *BO) {
           if (BO->isAssignmentOp())
             Check.report(BO);
