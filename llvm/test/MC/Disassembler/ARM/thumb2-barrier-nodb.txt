@@ -1,0 +1,19 @@
+# RUN: llvm-mc -disassemble -triple thumbv7-none-eabi -mattr=-db < %s | FileCheck %s
+
+# Without the DB feature the barriers have no decoder table entry of their own,
+# so the t2Bcc decoder decodes them. That decoder must add the predicate
+# operand, which is not encoded in the instruction.
+
+[0xbf,0xf3,0x4f,0x8f]
+# CHECK: dsb sy
+
+[0xbf,0xf3,0x5f,0x8f]
+# CHECK: dmb sy
+
+[0xbf,0xf3,0x6f,0x8f]
+# CHECK: isb sy
+
+# The predicate comes from the enclosing IT block.
+[0x18,0xbf,0xbf,0xf3,0x6f,0x8f]
+# CHECK: it ne
+# CHECK: isbne sy

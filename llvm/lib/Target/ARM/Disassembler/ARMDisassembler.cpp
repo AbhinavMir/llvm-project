@@ -3952,7 +3952,13 @@ static DecodeStatus DecodeThumb2BCCInstruction(MCInst &Inst, unsigned Insn,
     }
 
     unsigned imm = fieldFromInstruction(Insn, 0, 4);
-    return DecodeMemBarrierOption(Inst, imm, Address, Decoder);
+    if (!Check(S, DecodeMemBarrierOption(Inst, imm, Address, Decoder)))
+      return MCDisassembler::Fail;
+    // These barriers are predicable, but do not encode a predicate. Decode the
+    // predicate operand from the IT block, like the auto-generated decoder
+    // does for the same instructions.
+    DecodePredicateOperand(Inst, Decoder);
+    return S;
   }
 
   unsigned brtarget = fieldFromInstruction(Insn, 0, 11) << 1;
